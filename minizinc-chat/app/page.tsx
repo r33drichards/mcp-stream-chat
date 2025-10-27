@@ -1,14 +1,10 @@
 'use client';
 
 import { useChat } from '@ai-sdk/react';
-import { DefaultChatTransport } from 'ai';
-import { useState } from 'react';
 
 export default function Home() {
-  const [input, setInput] = useState('');
-
-  const { messages, sendMessage, status } = useChat({
-    transport: new DefaultChatTransport({ api: '/api/chat' }),
+  const { messages, input, handleInputChange, handleSubmit, isLoading } = useChat({
+    api: '/api/chat',
   });
 
   return (
@@ -60,23 +56,27 @@ export default function Home() {
                       {message.role === 'user' ? 'You' : 'Assistant'}
                     </div>
                     <div className="whitespace-pre-wrap break-words">
-                      {message.parts
-                        .map((part) => {
-                          if (part.type === 'text') {
-                            return part.text;
-                          }
-                          if (part.type.startsWith('tool-')) {
-                            return `🔧 Tool: ${JSON.stringify(part, null, 2)}`;
-                          }
-                          return '';
-                        })
-                        .join('\n\n')}
+                      {message.content}
+                      {message.toolInvocations && message.toolInvocations.length > 0 && (
+                        <div className="mt-2 text-xs opacity-80">
+                          {message.toolInvocations.map((tool, idx) => (
+                            <div key={idx} className="mt-1">
+                              🔧 Tool: {tool.toolName}
+                              {tool.result && (
+                                <pre className="mt-1 overflow-x-auto text-xs">
+                                  {JSON.stringify(tool.result, null, 2)}
+                                </pre>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      )}
                     </div>
                   </div>
                 </div>
               ))}
 
-              {status === 'streaming' && (
+              {isLoading && (
                 <div className="flex justify-start">
                   <div className="max-w-[80%] rounded-2xl bg-white px-4 py-3 shadow-sm dark:bg-zinc-800">
                     <div className="flex items-center space-x-2">
@@ -95,33 +95,24 @@ export default function Home() {
       {/* Input Area */}
       <div className="border-t border-zinc-200 bg-white/80 backdrop-blur-sm dark:border-zinc-800 dark:bg-zinc-900/80">
         <div className="mx-auto max-w-4xl px-4 py-4">
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (input.trim() && status === 'ready') {
-                sendMessage({ text: input });
-                setInput('');
-              }
-            }}
-            className="flex gap-2"
-          >
+          <form onSubmit={handleSubmit} className="flex gap-2">
             <input
               value={input}
-              onChange={(e) => setInput(e.target.value)}
+              onChange={handleInputChange}
               placeholder="Ask me to solve a constraint problem..."
               className="flex-1 rounded-full border border-zinc-300 bg-white px-4 py-3 text-zinc-900 placeholder-zinc-500 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-50 dark:placeholder-zinc-400"
-              disabled={status !== 'ready'}
+              disabled={isLoading}
             />
             <button
               type="submit"
-              disabled={status !== 'ready' || !input.trim()}
+              disabled={isLoading || !input?.trim()}
               className="rounded-full bg-blue-600 px-6 py-3 font-medium text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {status === 'streaming' ? 'Sending...' : 'Send'}
+              {isLoading ? 'Sending...' : 'Send'}
             </button>
           </form>
           <p className="mt-2 text-xs text-zinc-500 dark:text-zinc-500">
-            Status: {status}
+            Status: {isLoading ? 'loading' : 'ready'}
           </p>
         </div>
       </div>

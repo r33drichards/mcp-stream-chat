@@ -1,6 +1,6 @@
 import { experimental_createMCPClient } from '@ai-sdk/mcp';
 import { openai } from '@ai-sdk/openai';
-import { convertToModelMessages, streamText, type UIMessage } from 'ai';
+import { streamText } from 'ai';
 
 // Store the MCP client to reuse across requests
 let mcpClient: Awaited<ReturnType<typeof experimental_createMCPClient>> | null = null;
@@ -26,7 +26,9 @@ async function getMCPClient() {
 
 export async function POST(req: Request) {
   try {
-    const { messages }: { messages: UIMessage[] } = await req.json();
+    const { messages } = await req.json();
+
+    console.log('Received messages:', messages);
 
     // Get the MCP client and tools
     const client = await getMCPClient();
@@ -41,11 +43,11 @@ export async function POST(req: Request) {
 You can help users solve constraint satisfaction and optimization problems using MiniZinc.
 When users ask about optimization problems, constraint problems, or scheduling tasks,
 you can use the MiniZinc tools to help solve them.`,
-      messages: convertToModelMessages(messages),
+      messages,
       tools,
     });
 
-    return result.toUIMessageStreamResponse();
+    return result.toTextStreamResponse();
   } catch (error) {
     console.error('Error in chat API:', error);
     return new Response(
