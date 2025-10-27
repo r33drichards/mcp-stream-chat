@@ -22,10 +22,10 @@ export default function Home() {
       </header>
 
       {/* Messages Area */}
-      <div className="flex-1 overflow-y-auto">
+      <div className="flex-1 overflow-y-auto pb-4">
         <div className="mx-auto max-w-4xl px-4 py-6">
           {messages.length === 0 ? (
-            <div className="flex h-full items-center justify-center">
+            <div className="flex min-h-[400px] items-center justify-center">
               <div className="text-center">
                 <div className="mb-4 text-6xl">🧩</div>
                 <h2 className="mb-2 text-xl font-semibold text-zinc-900 dark:text-zinc-50">

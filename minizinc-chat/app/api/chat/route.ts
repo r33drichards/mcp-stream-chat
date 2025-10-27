@@ -8,16 +8,26 @@ let mcpClient: Awaited<ReturnType<typeof experimental_createMCPClient>> | null =
 async function getMCPClient() {
   if (!mcpClient) {
     try {
-      // Connect to the MiniZinc MCP server via SSE
-      mcpClient = await experimental_createMCPClient({
+      console.log('Connecting to MiniZinc MCP server...');
+
+      // Connect to the MiniZinc MCP server via SSE with timeout
+      const connectPromise = experimental_createMCPClient({
         transport: {
           type: 'sse',
           url: 'https://minizinc-mcp.up.railway.app/sse',
         },
       });
+
+      // Add a timeout of 10 seconds
+      const timeoutPromise = new Promise((_, reject) =>
+        setTimeout(() => reject(new Error('MCP connection timeout')), 10000)
+      );
+
+      mcpClient = await Promise.race([connectPromise, timeoutPromise]) as Awaited<ReturnType<typeof experimental_createMCPClient>>;
       console.log('MCP client connected to MiniZinc server');
     } catch (error) {
       console.error('Failed to connect to MCP server:', error);
+      mcpClient = null; // Reset so it will retry next time
       throw error;
     }
   }
